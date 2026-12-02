@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mật Mã Nguyên Tử - Oxygen</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for synthesized sound effects (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Inter & Nunito for crisp UI and playful poster typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #fdf6f9;
+            color: #1e293b;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        /* Modal reveal animation */
+        @keyframes modalZoom {
+            0% { opacity: 0; transform: scale(0.9) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: modalZoom 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Forest Egg Interactive Animations */
+        @keyframes eggWobble {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-7deg) scale(1.06); }
+            75% { transform: rotate(7deg) scale(1.06); }
+        }
+        .forest-egg {
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.25s ease, filter 0.25s ease;
+            transform-box: fill-box;
+            transform-origin: center bottom;
+        }
+        .forest-egg:hover {
+            animation: eggWobble 0.65s ease-in-out infinite;
+            filter: drop-shadow(0 8px 14px rgba(140, 93, 25, 0.28));
+        }
+        .forest-egg.egg-hatched:hover {
+            animation: none;
+            transform: scale(1.06);
+        }
+
+        .poster-font {
+            font-family: 'Nunito', 'Inter', sans-serif;
+        }
+
+        /* Vault & Code Box Animations */
+        #vault-dial-ticks {
+            transform-origin: 110px 110px;
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        #padlock-shackle {
+            transform-origin: 96px 102px;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.3s ease;
+        }
+        #padlock-body {
+            transition: fill 0.3s ease;
+        }
+
+        @keyframes shakeVault {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px) rotate(-1.5deg); }
+            40% { transform: translateX(8px) rotate(1.5deg); }
+            60% { transform: translateX(-6px) rotate(-1deg); }
+            80% { transform: translateX(6px) rotate(1deg); }
+        }
+        .animate-shake {
+            animation: shakeVault 0.45s ease-in-out;
+        }
+
+        @keyframes popDigit {
+            0% { transform: scale(0.85); }
+            60% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popDigit 0.22s ease-out;
+        }
+
+        @keyframes floatBubble {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .float-slow {
+            animation: floatBubble 3.4s ease-in-out infinite;
+        }
+        .float-delay {
+            animation: floatBubble 3.8s ease-in-out 1.1s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full bg-gradient-to-br from-rose-50 via-amber-50/70 to-sky-50 flex flex-col">
+
+    <!-- Confetti Canvas Overlay -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <!-- Full-Screen Main Game Container -->
+    <main class="w-full min-h-screen flex-1 flex flex-col bg-gradient-to-br from-sky-50/80 via-rose-50/50 to-emerald-50/70 p-3 sm:p-5 lg:p-6 relative overflow-hidden">
+
+        <!-- Navigation Tabs (Vận dụng & Luyện tập) -->
+        <div class="relative z-20 w-full max-w-2xl mx-auto flex items-center p-1.5 mb-4 sm:mb-5 bg-white/85 backdrop-blur-md rounded-2xl border border-amber-200/80 shadow-md" role="tablist">
+            <button id="tab-btn-cipher" type="button" role="tab" aria-selected="true"
+                class="flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all cursor-pointer bg-sky-100 text-sky-900 shadow-sm">
+                <span>🔐</span>
+                <span>Vận dụng</span>
+            </button>
+            <button id="tab-btn-forest" type="button" role="tab" aria-selected="false"
+                class="flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all cursor-pointer text-slate-600 hover:text-amber-900 hover:bg-amber-50/70">
+                <!-- Bronze-Gold Lock Mini Icon -->
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
+                    <path d="M7 11V7a5 5 0 0110 0v4" stroke="#b88428" stroke-width="2.4" stroke-linecap="round"/>
+                    <rect x="4" y="11" width="16" height="10" rx="3" fill="#d4a24c" stroke="#8f6018" stroke-width="1.6"/>
+                    <circle cx="12" cy="16" r="1.5" fill="#fffbeb"/>
+                </svg>
+                <span>Luyện tập</span>
+                <span id="forest-tab-badge" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 border border-amber-300/70 font-extrabold">0/6</span>
+            </button>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: VẬN DỤNG (Full-Screen Pastel Cipher Vault)                   -->
+        <!-- =================================================================== -->
+        <section id="tab-panel-cipher" class="flex-1 flex flex-col justify-center w-full max-w-7xl mx-auto relative">
+
+            <!-- Pastel Cipher Vault Card -->
+            <div class="w-full bg-gradient-to-br from-rose-50/95 via-amber-50/90 to-sky-50/95 backdrop-blur-md rounded-3xl shadow-xl border-2 border-amber-200/70 p-5 sm:p-8 lg:p-10">
+
+                <!-- Top Utility Bar (Hint, Sound Toggle & Reset) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <button id="btn-hint" type="button"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-amber-900 bg-amber-100/90 hover:bg-amber-200 border border-amber-200 rounded-full transition-colors cursor-pointer"
+                        title="Xem gợi ý">
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        Gợi ý
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btn-sound" type="button"
+                            class="p-2 text-amber-900 hover:text-amber-950 bg-white/80 hover:bg-amber-100 border border-amber-200/70 rounded-full transition-colors cursor-pointer"
+                            title="Bật/Tắt âm thanh" aria-label="Bật hoặc tắt âm thanh">
+                            <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/>
+                            </svg>
+                            <svg id="icon-sound-off" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                            </svg>
+                        </button>
+                        <button id="btn-reset" type="button"
+                            class="p-2 text-amber-900 hover:text-amber-950 bg-white/80 hover:bg-amber-100 border border-amber-200/70 rounded-full transition-colors cursor-pointer"
+                            title="Chơi lại" aria-label="Chơi lại">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive Full-Screen 2-Column Layout -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                    <!-- Left Column: Pastel Vault Safe with Bronze-Gold Lock -->
+                    <div class="lg:col-span-4 flex flex-col items-center justify-center">
+                        <div id="vault-wrapper" class="w-48 h-48 sm:w-56 sm:h-56 lg:w-64 lg:h-64 transition-transform">
+                            <svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-md" aria-label="Két sắt mật mã nguyên tử">
+                                <defs>
+                                    <!-- Metallic Bronze-Gold Gradients for Vault Lock -->
+                                    <linearGradient id="vaultBronzeGrad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#fbe4a0"/>
+                                        <stop offset="48%" stop-color="#cf993e"/>
+                                        <stop offset="100%" stop-color="#8c5b15"/>
+                                    </linearGradient>
+                                    <linearGradient id="vaultBronzeShackle" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#e7be6a"/>
+                                        <stop offset="50%" stop-color="#b57f24"/>
+                                        <stop offset="100%" stop-color="#f3d488"/>
+                                    </linearGradient>
+                                </defs>
+                                <!-- Pastel Outer Safe Body -->
+                                <rect x="10" y="10" width="200" height="200" rx="24" fill="#fef3c7" stroke="#c99438" stroke-width="4.5"/>
+                                <!-- Pastel Inner Recessed Door -->
+                                <rect x="26" y="26" width="168" height="168" rx="16" fill="#fffbeb" stroke="#d4a24c" stroke-width="2.5"/>
+                                <!-- Circular Vault Dial Outer Ring -->
+                                <circle cx="110" cy="110" r="56" fill="#fde68a" fill-opacity="0.55" stroke="#b88428" stroke-width="4"/>
+                                <!-- Dotted Rotating Dial Ticks -->
+                                <circle id="vault-dial-ticks" cx="110" cy="110" r="42" fill="none" stroke="#c99438" stroke-width="6" stroke-dasharray="4 9.2" stroke-linecap="butt"/>
+
+                                <!-- Bronze-Gold Padlock Icon -->
+                                <g id="padlock-group">
+                                    <!-- Shackle (rotates open when unlocked) -->
+                                    <path id="padlock-shackle"
+                                        d="M96 102 V86 A14 14 0 0 1 124 86 V102"
+                                        fill="none" stroke="url(#vaultBronzeShackle)" stroke-width="6.5" stroke-linecap="round"/>
+                                    <!-- Lock Body -->
+                                    <rect id="padlock-body" x="90" y="100" width="40" height="32" rx="7" fill="url(#vaultBronzeGrad)" stroke="#784c10" stroke-width="2"/>
+                                    <!-- Keyhole -->
+                                    <circle cx="110" cy="113" r="4.2" fill="#fffbeb"/>
+                                    <path d="M108 115 L112 115 L113 124 L107 124 Z" fill="#fffbeb"/>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- Title & Subtitle -->
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-amber-950 mt-4 text-center">
+                            MẬT MÃ NGUYÊN TỬ
+                        </h1>
+                        <p class="text-base sm:text-xl text-sky-900 font-extrabold mt-2 text-center px-6 py-2 rounded-full bg-sky-100/90 border border-sky-200 shadow-xs">
+                            Oxygen có 8 proton
+                        </p>
+                    </div>
+
+                    <!-- Right Column: Enlarged Pastel Question Frame & Bronze-Gold Key Action -->
+                    <div class="lg:col-span-8 bg-white/85 rounded-3xl border-2 border-rose-200/70 p-4 sm:p-6 lg:p-8 shadow-inner">
+                        <!-- Inline Status / Feedback Banner -->
+                        <div id="status-banner" class="hidden mb-4 px-4 py-3 rounded-2xl text-base sm:text-lg font-bold text-center transition-all"></div>
+
+                        <!-- Question Rows (5 Enlarged Pastel Inputs) -->
+                        <form id="cipher-form" class="space-y-3.5 sm:space-y-4" autocomplete="off">
+                            <!-- Row 1 -->
+                            <div class="flex items-center justify-between gap-4 py-3.5 sm:py-4 px-5 sm:px-7 rounded-2xl bg-sky-50/90 border border-sky-200/80 shadow-xs">
+                                <label for="input-0" class="text-lg sm:text-xl lg:text-2xl text-slate-800 font-bold leading-snug">
+                                    Số đơn vị điện tích hạt nhân Z
+                                </label>
+                                <input id="input-0" data-index="0" type="text" inputmode="numeric" maxlength="2" placeholder="?"
+                                    class="cipher-input w-20 sm:w-28 h-12 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold text-slate-800 bg-white border-2 border-sky-300 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all shadow-sm shrink-0">
+                            </div>
+
+                            <!-- Row 2 -->
+                            <div class="flex items-center justify-between gap-4 py-3.5 sm:py-4 px-5 sm:px-7 rounded-2xl bg-rose-50/90 border border-rose-200/80 shadow-xs">
+                                <label for="input-1" class="text-lg sm:text-xl lg:text-2xl text-slate-800 font-bold leading-snug">
+                                    Tổng số electron
+                                </label>
+                                <input id="input-1" data-index="1" type="text" inputmode="numeric" maxlength="2" placeholder="?"
+                                    class="cipher-input w-20 sm:w-28 h-12 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold text-slate-800 bg-white border-2 border-rose-300 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all shadow-sm shrink-0">
+                            </div>
+
+                            <!-- Row 3 -->
+                            <div class="flex items-center justify-between gap-4 py-3.5 sm:py-4 px-5 sm:px-7 rounded-2xl bg-amber-50/90 border border-amber-200/80 shadow-xs">
+                                <label for="input-2" class="text-lg sm:text-xl lg:text-2xl text-slate-800 font-bold leading-snug">
+                                    Số electron lớp thứ nhất
+                                </label>
+                                <input id="input-2" data-index="2" type="text" inputmode="numeric" maxlength="2" placeholder="?"
+                                    class="cipher-input w-20 sm:w-28 h-12 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold text-slate-800 bg-white border-2 border-amber-300 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all shadow-sm shrink-0">
+                            </div>
+
+                            <!-- Row 4 -->
+                            <div class="flex items-center justify-between gap-4 py-3.5 sm:py-4 px-5 sm:px-7 rounded-2xl bg-emerald-50/90 border border-emerald-200/80 shadow-xs">
+                                <label for="input-3" class="text-lg sm:text-xl lg:text-2xl text-slate-800 font-bold leading-snug">
+                                    Số electron lớp thứ hai
+                                </label>
+                                <input id="input-3" data-index="3" type="text" inputmode="numeric" maxlength="2" placeholder="?"
+                                    class="cipher-input w-20 sm:w-28 h-12 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold text-slate-800 bg-white border-2 border-emerald-300 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all shadow-sm shrink-0">
+                            </div>
+
+                            <!-- Row 5 -->
+                            <div class="flex items-center justify-between gap-4 py-3.5 sm:py-4 px-5 sm:px-7 rounded-2xl bg-purple-50/90 border border-purple-200/80 shadow-xs">
+                                <label for="input-4" class="text-lg sm:text-xl lg:text-2xl text-slate-800 font-bold leading-snug">
+                                    Số electron lớp ngoài cùng
+                                </label>
+                                <input id="input-4" data-index="4" type="text" inputmode="numeric" maxlength="2" placeholder="?"
+                                    class="cipher-input w-20 sm:w-28 h-12 sm:h-16 text-center text-2xl sm:text-3xl font-extrabold text-slate-800 bg-white border-2 border-purple-300 rounded-full focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400 transition-all shadow-sm shrink-0">
+                            </div>
+
+                            <!-- 5-Digit Code Preview Boxes -->
+                            <div class="flex items-center justify-center gap-3 sm:gap-4 pt-4 pb-2" aria-label="Dãy mật mã đang nhập">
+                                <div id="code-box-0" class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-2xl border-2 border-amber-200 bg-amber-50/60 text-2xl sm:text-3xl font-extrabold text-slate-400 shadow-inner transition-all">–</div>
+                                <div id="code-box-1" class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-2xl border-2 border-amber-200 bg-amber-50/60 text-2xl sm:text-3xl font-extrabold text-slate-400 shadow-inner transition-all">–</div>
+                                <div id="code-box-2" class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-2xl border-2 border-amber-200 bg-amber-50/60 text-2xl sm:text-3xl font-extrabold text-slate-400 shadow-inner transition-all">–</div>
+                                <div id="code-box-3" class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-2xl border-2 border-amber-200 bg-amber-50/60 text-2xl sm:text-3xl font-extrabold text-slate-400 shadow-inner transition-all">–</div>
+                                <div id="code-box-4" class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-2xl border-2 border-amber-200 bg-amber-50/60 text-2xl sm:text-3xl font-extrabold text-slate-400 shadow-inner transition-all">–</div>
+                            </div>
+
+                            <!-- Decode Button with Gleaming Bronze-Gold Key Icon -->
+                            <div class="pt-2">
+                                <button id="btn-decode" type="submit"
+                                    class="w-full py-4 px-6 rounded-full bg-gradient-to-r from-[#5c3d16] via-[#78511e] to-[#5c3d16] hover:from-[#6d491b] hover:via-[#8a5d22] hover:to-[#6d491b] active:scale-[0.99] border-2 border-[#e0b254] text-amber-50 font-extrabold text-lg sm:text-xl shadow-lg shadow-amber-900/20 flex items-center justify-center gap-3 transition-all cursor-pointer">
+                                    <!-- Metallic Bronze-Gold Key Icon -->
+                                    <svg class="w-7 h-7 drop-shadow" viewBox="0 0 24 24" fill="none">
+                                        <defs>
+                                            <linearGradient id="btnKeyBronzeGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                                <stop offset="0%" stop-color="#fef08a"/>
+                                                <stop offset="50%" stop-color="#e5b34c"/>
+                                                <stop offset="100%" stop-color="#b57c1c"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <path stroke="url(#btnKeyBronzeGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                                            d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                                    </svg>
+                                    <span>Giải mã</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- View Poster Again Button (shown only after solved) -->
+                        <div id="reopen-poster-wrap" class="hidden mt-4">
+                            <button id="btn-reopen-poster" type="button"
+                                class="w-full py-3.5 px-6 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-base sm:text-lg shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                </svg>
+                                <span>Xem lại bức tranh về Oxygen</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: LUYỆN TẬP (Full-Screen Pastel Forest + Bronze-Gold Locks)   -->
+        <!-- =================================================================== -->
+        <section id="tab-panel-forest" class="hidden relative z-10 flex-1 flex flex-col w-full">
+            <!-- Pastel Forest Header & Progress Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-4 py-3 rounded-2xl bg-white/80 backdrop-blur-md border border-amber-200/70 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <!-- Bronze-Gold Lock Emblem -->
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-100 to-amber-200 border border-amber-300 flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 28 28" fill="none">
+                            <path d="M9 12V8.5a5 5 0 0110 0V12" stroke="#a16c1f" stroke-width="2.6" stroke-linecap="round"/>
+                            <rect x="5" y="12" width="18" height="12" rx="3.5" fill="url(#headerBronzeGrad)" stroke="#8c5d19" stroke-width="1.5"/>
+                            <circle cx="14" cy="17.5" r="1.8" fill="#fef3c7"/>
+                            <path d="M13.2 18.5h1.6l.4 2.5h-2.4l.4-2.5z" fill="#fef3c7"/>
+                            <defs>
+                                <linearGradient id="headerBronzeGrad" x1="5" y1="12" x2="23" y2="24" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#f7da8c"/>
+                                    <stop offset="50%" stop-color="#c99438"/>
+                                    <stop offset="100%" stop-color="#946218"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-xl font-extrabold text-slate-800 leading-tight">
+                            Khu Rừng Trứng Khóa Vàng Đồng
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Chạm vào từng quả trứng để mở khóa vàng đồng và trả lời câu hỏi cấu tạo nguyên tử!</p>
+                    </div>
+                </div>
+
+                <!-- Legend & Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-100/80 text-sky-800 border border-sky-200 text-xs font-semibold">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 2 Đúng/Sai
+                    </span>
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100/80 text-amber-800 border border-amber-200 text-xs font-semibold">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> 2 Trả lời số
+                    </span>
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-100/80 text-purple-800 border border-purple-200 text-xs font-semibold">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span> 2 Trắc nghiệm
+                    </span>
+                    <span id="forest-progress-pill" class="px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-extrabold shadow-xs">
+                        Đã mở khóa: 0/6
+                    </span>
+                    <button id="btn-forest-reset" type="button"
+                        class="p-2 text-amber-800 hover:text-amber-950 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-full transition-colors cursor-pointer"
+                        title="Làm lại khu rừng" aria-label="Làm lại khu rừng">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Forest Completion Banner (hidden until 6/6 unlocked) -->
+            <div id="forest-complete-banner" class="hidden mb-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-200 via-emerald-200 to-teal-200 text-slate-800 border border-emerald-300 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-sm font-bold">
+                    <span class="text-xl">🎉</span>
+                    <span>Tuyệt vời! Bạn đã mở hết 6 ổ khóa vàng đồng và hoàn thành phần Luyện tập!</span>
+                </div>
+                <button id="btn-forest-replay-banner" type="button"
+                    class="px-4 py-1.5 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-xs border border-emerald-200 cursor-pointer transition-colors">
+                    Chơi lại
+                </button>
+            </div>
+
+            <!-- Full-Screen Pastel Forest Scene SVG -->
+            <div class="flex-1 w-full rounded-3xl overflow-hidden border-2 border-amber-200/80 shadow-lg bg-sky-50 flex items-center justify-center min-h-[65vh]">
+                <svg id="forest-svg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" class="w-full h-full min-h-[65vh] block select-none poster-font" role="img" aria-label="Khu rừng pastel có 6 quả trứng khóa màu vàng đồng">
+                    <defs>
+                        <!-- Pastel Sky Gradient -->
+                        <linearGradient id="forestSky" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#bae6fd"/>
+                            <stop offset="55%" stop-color="#e0f2fe"/>
+                            <stop offset="100%" stop-color="#fefce8"/>
+                        </linearGradient>
+                        <!-- Pastel Mint Back Hills -->
+                        <linearGradient id="forestHillBack" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#a7f3d0"/>
+                            <stop offset="100%" stop-color="#6ee7b7"/>
+                        </linearGradient>
+                        <!-- Pastel Meadow Front Hills -->
+                        <linearGradient id="forestHillFront" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#d9f99d"/>
+                            <stop offset="100%" stop-color="#86efac"/>
+                        </linearGradient>
+                        <!-- Soft Cream Path -->
+                        <linearGradient id="forestPath" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#fef3c7"/>
+                            <stop offset="100%" stop-color="#fde68a"/>
+                        </linearGradient>
+                        <!-- Metallic Bronze-Gold Gradient for Padlocks (Màu vàng đồng) -->
+                        <linearGradient id="bronzeGoldGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fbe4a0"/>
+                            <stop offset="45%" stop-color="#cf993e"/>
+                            <stop offset="100%" stop-color="#8c5b15"/>
+                        </linearGradient>
+                        <linearGradient id="bronzeShackleGrad" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#e7be6a"/>
+                            <stop offset="50%" stop-color="#b57f24"/>
+                            <stop offset="100%" stop-color="#f3d488"/>
+                        </linearGradient>
+                        <filter id="eggShadow" x="-20%" y="-20%" width="140%" height="150%">
+                            <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#64748b" flood-opacity="0.22"/>
+                        </filter>
+                    </defs>
+
+                    <!-- Pastel Sky & Soft Sun -->
+                    <rect width="1000" height="560" fill="url(#forestSky)"/>
+                    <circle cx="885" cy="78" r="52" fill="#fef08a" opacity="0.5"/>
+                    <circle cx="885" cy="78" r="30" fill="#fde047" opacity="0.9"/>
+
+                    <!-- Fluffy Pastel Clouds -->
+                    <g fill="#ffffff" opacity="0.92">
+                        <ellipse cx="160" cy="72" rx="58" ry="22"/>
+                        <circle cx="138" cy="58" r="24"/>
+                        <circle cx="182" cy="60" r="20"/>
+                        <ellipse cx="520" cy="58" rx="54" ry="19"/>
+                        <circle cx="502" cy="48" r="22"/>
+                        <circle cx="542" cy="50" r="18"/>
+                        <ellipse cx="760" cy="96" rx="42" ry="15"/>
+                        <circle cx="748" cy="88" r="16"/>
+                    </g>
+
+                    <!-- Distant Pastel Rolling Hills -->
+                    <path d="M0 275 Q220 190 460 250 T1000 220 L1000 390 L0 390 Z" fill="url(#forestHillBack)"/>
+
+                    <!-- Distant Pastel Pine Trees -->
+                    <g fill="#6ee7b7" opacity="0.9">
+                        <polygon points="95,155 62,248 128,248"/>
+                        <polygon points="155,140 116,242 194,242"/>
+                        <polygon points="345,170 315,250 375,250"/>
+                        <polygon points="620,152 585,240 655,240"/>
+                        <polygon points="790,138 750,238 830,238"/>
+                        <polygon points="915,155 880,248 950,248"/>
+                    </g>
+
+                    <!-- Main Pastel Meadow Ground -->
+                    <path d="M0 310 Q280 255 540 302 T1000 278 L1000 560 L0 560 Z" fill="url(#forestHillFront)"/>
+
+                    <!-- Winding Soft Cream Forest Path -->
+                    <path d="M445 560 Q468 470 538 418 Q598 375 512 325 Q450 296 488 278 L525 278 Q505 298 558 325 Q655 375 588 432 Q532 478 538 560 Z"
+                        fill="url(#forestPath)" opacity="0.8"/>
+
+                    <!-- Lush Pastel Foreground Trees -->
+                    <!-- Left Pastel Tree -->
+                    <g>
+                        <rect x="46" y="232" width="28" height="122" rx="10" fill="#d6b49c"/>
+                        <circle cx="60" cy="198" r="60" fill="#86efac"/>
+                        <circle cx="24" cy="228" r="40" fill="#a7f3d0"/>
+                        <circle cx="96" cy="226" r="42" fill="#bbf7d0"/>
+                        <circle cx="58" cy="172" r="36" fill="#dcfce7" opacity="0.65"/>
+                    </g>
+                    <!-- Center-Back Pastel Tree -->
+                    <g>
+                        <rect x="462" y="198" width="22" height="88" rx="7" fill="#d6b49c"/>
+                        <circle cx="473" cy="172" r="46" fill="#6ee7b7"/>
+                        <circle cx="442" cy="190" r="30" fill="#a7f3d0"/>
+                        <circle cx="504" cy="190" r="30" fill="#a7f3d0"/>
+                    </g>
+                    <!-- Right Pastel Tree -->
+                    <g>
+                        <rect x="910" y="220" width="30" height="128" rx="10" fill="#d6b49c"/>
+                        <circle cx="925" cy="188" r="64" fill="#86efac"/>
+                        <circle cx="884" cy="220" r="42" fill="#a7f3d0"/>
+                        <circle cx="964" cy="218" r="40" fill="#bbf7d0"/>
+                        <circle cx="922" cy="164" r="36" fill="#dcfce7" opacity="0.65"/>
+                    </g>
+
+                    <!-- Pastel Bushes & Flowers -->
+                    <g fill="#6ee7b7">
+                        <circle cx="195" cy="322" r="28"/><circle cx="226" cy="328" r="22"/>
+                        <circle cx="775" cy="314" r="28"/><circle cx="808" cy="320" r="22"/>
+                    </g>
+                    <g>
+                        <circle cx="290" cy="352" r="6" fill="#fff"/><circle cx="290" cy="352" r="2.6" fill="#fda4af"/>
+                        <circle cx="675" cy="368" r="6" fill="#fff"/><circle cx="675" cy="368" r="2.6" fill="#fcd34d"/>
+                        <circle cx="120" cy="510" r="6.5" fill="#fff"/><circle cx="120" cy="510" r="2.8" fill="#f9a8d4"/>
+                        <circle cx="865" cy="502" r="6.5" fill="#fff"/><circle cx="865" cy="502" r="2.8" fill="#fde047"/>
+                        <circle cx="415" cy="518" r="5.5" fill="#fff"/><circle cx="415" cy="518" r="2.4" fill="#c4b5fd"/>
+                    </g>
+
+                    <!-- =================================================== -->
+                    <!-- 6 INTERACTIVE PASTEL EGGS WITH BRONZE-GOLD LOCKS    -->
+                    <!-- =================================================== -->
+                    <g id="forest-eggs-layer"></g>
+                </svg>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- REVEALED OXYGEN ARTWORK MODAL (Displayed upon cracking the passcode)  -->
+    <!-- ===================================================================== -->
+    <div id="poster-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/75 backdrop-blur-sm overflow-y-auto">
+        <div class="animate-modal w-full max-w-3xl bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-white my-auto">
+
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-4 sm:px-6 py-3 bg-gradient-to-r from-emerald-500 to-sky-500 text-white">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/25 text-base">🔓</span>
+                    <div>
+                        <h2 class="font-extrabold text-sm sm:text-base leading-tight">Chúc mừng! Bạn đã giải mã thành công!</h2>
+                        <p class="text-xs text-white/90">Mật mã nguyên tử Oxygen: <strong>8 - 8 - 2 - 6 - 6</strong></p>
+                    </div>
+                </div>
+                <button id="btn-close-modal" type="button"
+                    class="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors cursor-pointer"
+                    aria-label="Đóng bức tranh">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Artwork Display Area -->
+            <div class="relative bg-sky-100 w-full">
+                <!-- Custom Uploaded Image Container (hidden unless user uploads their own jpg) -->
+                <img id="custom-poster-img" src="" alt="Bức tranh về Oxygen" class="hidden w-full h-auto object-contain max-h-[70vh] mx-auto">
+
+                <!-- Default Crisp Vector Recreation of the Oxygen Educational Picture -->
+                <div id="svg-poster-container" class="w-full">
+                    <svg viewBox="0 0 800 580" class="w-full h-auto block poster-font" role="img" aria-label="Bức tranh Oxygen: Khí duy trì sự sống trên Trái Đất">
+                        <defs>
+                            <!-- Sky Gradient -->
+                            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="55%" stop-color="#7dd3fc"/>
+                                <stop offset="100%" stop-color="#e0f2fe"/>
+                            </linearGradient>
+                            <!-- Grass Gradient -->
+                            <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#84cc16"/>
+                                <stop offset="100%" stop-color="#22c55e"/>
+                            </linearGradient>
+                            <!-- Glossy O2 Bubble Gradient -->
+                            <radialGradient id="bubbleGrad" cx="35%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                                <stop offset="45%" stop-color="#bae6fd" stop-opacity="0.82"/>
+                                <stop offset="85%" stop-color="#38bdf8" stop-opacity="0.72"/>
+                                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.88"/>
+                            </radialGradient>
+                            <!-- Yellow Ribbon Gradient -->
+                            <linearGradient id="ribbonGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#fef08a"/>
+                                <stop offset="100%" stop-color="#facc15"/>
+                            </linearGradient>
+                            <!-- Earth Ocean Gradient -->
+                            <radialGradient id="earthGrad" cx="40%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="#60a5fa"/>
+                                <stop offset="100%" stop-color="#1d4ed8"/>
+                            </radialGradient>
+                            <!-- Sun Glow -->
+                            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fde047" stop-opacity="0.95"/>
+                                <stop offset="100%" stop-color="#facc15" stop-opacity="0"/>
+                            </radialGradient>
+                            <!-- Soft Shadow -->
+                            <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+                                <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.18"/>
+                            </filter>
+                        </defs>
+
+                        <!-- Background Sky -->
+                        <rect width="800" height="580" fill="url(#skyGrad)"/>
+
+                        <!-- Decorative Background Clouds -->
+                        <g fill="#ffffff" opacity="0.88">
+                            <ellipse cx="65" cy="52" rx="48" ry="20"/>
+                            <circle cx="48" cy="40" r="22"/>
+                            <circle cx="82" cy="44" r="18"/>
+                            <ellipse cx="755" cy="128" rx="45" ry="18"/>
+                            <circle cx="740" cy="118" r="18"/>
+                            <circle cx="775" cy="120" r="16"/>
+                        </g>
+
+                        <!-- Distant Forest & River Landscape -->
+                        <path d="M0 375 Q180 330 350 365 T800 345 L800 450 L0 450 Z" fill="#4ade80"/>
+                        <!-- Distant Trees on Right -->
+                        <g fill="#22c55e">
+                            <circle cx="660" cy="310" r="45"/>
+                            <circle cx="710" cy="295" r="52"/>
+                            <circle cx="765" cy="275" r="60"/>
+                            <circle cx="615" cy="330" r="32"/>
+                        </g>
+                        <!-- Winding River -->
+                        <path d="M475 375 Q560 355 660 368 Q595 390 520 405 Z" fill="#7dd3fc" opacity="0.9"/>
+                        <path d="M510 378 Q575 372 625 375" stroke="#e0f2fe" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+                        <!-- Foreground Meadow -->
+                        <path d="M0 420 Q220 390 420 425 T800 405 L800 580 L0 580 Z" fill="url(#grassGrad)"/>
+                        <!-- Little Meadow Flowers -->
+                        <g>
+                            <circle cx="185" cy="542" r="5" fill="#ffffff"/><circle cx="185" cy="542" r="2.2" fill="#facc15"/>
+                            <circle cx="242" cy="560" r="4.5" fill="#ffffff"/><circle cx="242" cy="560" r="2" fill="#facc15"/>
+                            <circle cx="535" cy="555" r="5" fill="#ffffff"/><circle cx="535" cy="555" r="2.2" fill="#facc15"/>
+                            <circle cx="628" cy="542" r="5.5" fill="#ffffff"/><circle cx="628" cy="542" r="2.4" fill="#facc15"/>
+                            <circle cx="705" cy="552" r="5" fill="#ffffff"/><circle cx="705" cy="552" r="2.2" fill="#facc15"/>
+                        </g>
+
+                        <!-- =============================================== -->
+                        <!-- TOP CLOUD BANNER: "Khí duy trì sự sống trên Trái Đất" -->
+                        <!-- =============================================== -->
+                        <g filter="url(#softShadow)">
+                            <path d="M210 95 C170 95 160 55 195 45 C205 12 275 8 320 20 C365 4 445 6 485 22 C535 10 595 18 605 46 C640 55 632 98 592 98 C575 112 525 114 495 104 C445 115 360 115 310 104 C275 114 228 112 210 95 Z"
+                                fill="#ffffff" stroke="#16a34a" stroke-width="3.5"/>
+                            <!-- Decorative Leaves Left & Right -->
+                            <path d="M188 52 C162 42 152 24 168 18 C184 22 192 38 188 52 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+                            <path d="M184 55 C160 62 142 54 148 42 C164 40 176 46 184 55 Z" fill="#4ade80" stroke="#15803d" stroke-width="2"/>
+                            <path d="M612 52 C638 42 648 24 632 18 C616 22 608 38 612 52 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+                            <path d="M616 55 C640 62 658 54 652 42 C636 40 624 46 616 55 Z" fill="#4ade80" stroke="#15803d" stroke-width="2"/>
+                            <!-- Yellow Accent Sparkles -->
+                            <line x1="226" y1="68" x2="244" y2="66" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+                            <line x1="230" y1="80" x2="245" y2="75" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+                            <line x1="574" y1="68" x2="556" y2="66" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+                            <line x1="570" y1="80" x2="555" y2="75" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+
+                            <text x="400" y="52" text-anchor="middle" font-size="31" font-weight="900">
+                                <tspan fill="#1e3a8a">Khí </tspan>
+                                <tspan fill="#15803d">duy trì </tspan>
+                                <tspan fill="#1e3a8a">sự sống</tspan>
+                            </text>
+                            <text x="400" y="88" text-anchor="middle" font-size="33" font-weight="900" fill="#15803d">
+                                trên Trái Đất
+                            </text>
+                        </g>
+
+                        <!-- =============================================== -->
+                        <!-- CENTER: BIG O2 BUBBLE + OXYGEN RIBBON + HAPPY EARTH -->
+                        <!-- =============================================== -->
+                        <!-- Happy Earth Character -->
+                        <g filter="url(#softShadow)">
+                            <!-- Left & Right Raised Arms -->
+                            <path d="M295 430 Q255 415 236 392" stroke="#1e3a8a" stroke-width="15" stroke-linecap="round" fill="none"/>
+                            <path d="M295 430 Q255 415 236 392" stroke="#60a5fa" stroke-width="10" stroke-linecap="round" fill="none"/>
+                            <circle cx="233" cy="389" r="9" fill="#60a5fa" stroke="#1e3a8a" stroke-width="2.5"/>
+
+                            <path d="M505 430 Q545 415 564 392" stroke="#1e3a8a" stroke-width="15" stroke-linecap="round" fill="none"/>
+                            <path d="M505 430 Q545 415 564 392" stroke="#60a5fa" stroke-width="10" stroke-linecap="round" fill="none"/>
+                            <circle cx="567" cy="389" r="9" fill="#60a5fa" stroke="#1e3a8a" stroke-width="2.5"/>
+
+                            <!-- Globe -->
+                            <circle cx="400" cy="422" r="108" fill="url(#earthGrad)" stroke="#1e3a8a" stroke-width="4.5"/>
+                            <!-- Continents -->
+                            <path d="M312 385 Q340 342 388 355 Q405 372 375 395 Q355 408 362 435 Q340 462 315 445 Q298 418 312 385 Z" fill="#84cc16" stroke="#15803d" stroke-width="2"/>
+                            <path d="M442 340 Q482 355 496 398 Q480 432 455 422 Q435 400 442 340 Z" fill="#84cc16" stroke="#15803d" stroke-width="2"/>
+                            <path d="M440 452 Q470 442 492 465 Q478 498 442 492 Z" fill="#84cc16" stroke="#15803d" stroke-width="2"/>
+
+                            <!-- Cute Smiling Face -->
+                            <path d="M342 405 Q355 390 368 405" fill="none" stroke="#0f172a" stroke-width="5.5" stroke-linecap="round"/>
+                            <path d="M432 405 Q445 390 458 405" fill="none" stroke="#0f172a" stroke-width="5.5" stroke-linecap="round"/>
+                            <!-- Rosy Cheeks -->
+                            <ellipse cx="332" cy="424" rx="13" ry="8" fill="#fb7185" opacity="0.85"/>
+                            <ellipse cx="468" cy="424" rx="13" ry="8" fill="#fb7185" opacity="0.85"/>
+                            <!-- Happy Open Mouth -->
+                            <path d="M376 416 Q400 422 424 416 Q420 454 400 454 Q380 454 376 416 Z" fill="#7f1d1d" stroke="#0f172a" stroke-width="3.5"/>
+                            <path d="M386 440 Q400 430 414 440 Q408 452 400 452 Q392 452 386 440 Z" fill="#fb7185"/>
+                        </g>
+
+                        <!-- Big Glossy O2 Bubble -->
+                        <g filter="url(#softShadow)">
+                            <circle cx="400" cy="205" r="98" fill="url(#bubbleGrad)" stroke="#ffffff" stroke-width="4"/>
+                            <!-- Gloss Highlights -->
+                            <path d="M332 162 A76 76 0 0 1 438 128" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+                            <ellipse cx="348" cy="145" rx="18" ry="9" transform="rotate(-35 348 145)" fill="#ffffff" opacity="0.8"/>
+                            <!-- O2 Symbol -->
+                            <text x="380" y="242" text-anchor="middle" font-size="112" font-weight="900" fill="#1e3a8a" stroke="#ffffff" stroke-width="4" paint-order="stroke">O</text>
+                            <text x="450" y="248" text-anchor="middle" font-size="60" font-weight="900" fill="#1e3a8a" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">2</text>
+                            <!-- Radiating Yellow Lines -->
+                            <line x1="498" y1="152" x2="518" y2="132" stroke="#facc15" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="506" y1="172" x2="532" y2="164" stroke="#facc15" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="506" y1="194" x2="530" y2="196" stroke="#facc15" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="292" y1="240" x2="268" y2="236" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+                            <line x1="298" y1="258" x2="274" y2="264" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Yellow Ribbon "Oxygen" -->
+                        <g filter="url(#softShadow)">
+                            <!-- Side Leaves -->
+                            <path d="M294 298 C275 280 278 262 298 268 C308 278 306 292 294 298 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.5"/>
+                            <path d="M506 298 C525 280 522 262 502 268 C492 278 494 292 506 298 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.5"/>
+                            <!-- Ribbon Body -->
+                            <path d="M298 268 Q400 245 502 268 L494 316 Q400 295 306 316 Z" fill="url(#ribbonGrad)" stroke="#ffffff" stroke-width="4"/>
+                            <text x="400" y="300" text-anchor="middle" font-size="40" font-weight="900" fill="#1e3a8a">Oxygen</text>
+                        </g>
+
+                        <!-- Bottom Center Cloud: "Giúp duy trì sự sống" -->
+                        <g filter="url(#softShadow)">
+                            <path d="M285 552 C250 552 246 508 282 500 C295 470 355 466 400 478 C445 466 505 470 518 500 C554 508 550 552 515 552 C495 568 440 568 400 562 C360 568 305 568 285 552 Z"
+                                fill="#ffffff" stroke="#e2e8f0" stroke-width="2.5"/>
+                            <text x="400" y="514" text-anchor="middle" font-size="29" font-weight="900" fill="#1e3a8a">Giúp duy trì</text>
+                            <text x="400" y="546" text-anchor="middle" font-size="29" font-weight="900" fill="#15803d">sự sống</text>
+                        </g>
+
+                        <!-- =============================================== -->
+                        <!-- TOP LEFT: BOY BREATHING + "Cần cho hô hấp"      -->
+                        <!-- =============================================== -->
+                        <g>
+                            <!-- Cute Boy Character -->
+                            <!-- Shoulders -->
+                            <path d="M30 228 Q78 190 132 228 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="3"/>
+                            <!-- Head -->
+                            <circle cx="88" cy="146" r="46" fill="#fed7aa" stroke="#7c2d12" stroke-width="3"/>
+                            <!-- Hair -->
+                            <path d="M40 148 C35 102 72 88 118 98 C134 102 138 118 134 128 C115 112 85 114 68 135 C62 146 56 164 46 168 Z" fill="#5c3a21" stroke="#3b2314" stroke-width="2.5"/>
+                            <!-- Ear -->
+                            <circle cx="52" cy="156" r="9" fill="#fed7aa" stroke="#7c2d12" stroke-width="2.5"/>
+                            <!-- Happy Closed Eyes & Smile -->
+                            <path d="M84 134 Q93 126 101 134" fill="none" stroke="#3b2314" stroke-width="3.5" stroke-linecap="round"/>
+                            <path d="M114 130 Q122 123 129 130" fill="none" stroke="#3b2314" stroke-width="3.5" stroke-linecap="round"/>
+                            <ellipse cx="98" cy="148" rx="7" ry="4" fill="#fb7185" opacity="0.55"/>
+                            <path d="M105 154 Q118 162 128 150" fill="none" stroke="#3b2314" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Breath Air Arrows -->
+                            <path d="M148 138 Q166 130 182 122" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                            <path d="M174 118 L184 122 L178 131" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M150 150 Q170 150 186 146" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+                            <path d="M178 140 L187 146 L180 153" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                            <!-- Cloud "Cần cho hô hấp" with Lungs -->
+                            <g filter="url(#softShadow)">
+                                <path d="M58 268 C28 268 26 226 56 220 C68 192 122 188 152 204 C188 192 228 208 228 232 C252 240 246 274 218 274 C202 288 156 288 135 280 C110 288 72 284 58 268 Z"
+                                    fill="#ffffff"/>
+                                <!-- Pink Lungs Icon -->
+                                <path d="M88 214 V238 M88 226 L75 234 M88 226 L101 234" stroke="#991b1b" stroke-width="3" stroke-linecap="round"/>
+                                <path d="M84 224 C66 224 58 242 60 258 C62 268 76 270 84 260 Z" fill="#fb7185" stroke="#991b1b" stroke-width="2.2"/>
+                                <path d="M92 224 C110 224 118 242 116 258 C114 268 100 270 92 260 Z" fill="#fb7185" stroke="#991b1b" stroke-width="2.2"/>
+                                <!-- Text -->
+                                <text x="172" y="236" text-anchor="middle" font-size="22" font-weight="900" fill="#1e3a8a">Cần cho</text>
+                                <text x="172" y="262" text-anchor="middle" font-size="23" font-weight="900" fill="#1e3a8a">hô hấp</text>
+                            </g>
+                        </g>
+
+                        <!-- =============================================== -->
+                        <!-- BOTTOM LEFT: SUN + TREE "Quang hợp" + TEXT      -->
+                        <!-- =============================================== -->
+                        <g>
+                            <!-- Sun -->
+                            <circle cx="42" cy="322" r="34" fill="url(#sunGlow)"/>
+                            <circle cx="42" cy="322" r="20" fill="#facc15" stroke="#fef08a" stroke-width="3"/>
+                            <!-- Sun Rays Arrow to Tree -->
+                            <path d="M64 334 L94 356" stroke="#fde047" stroke-width="6" stroke-linecap="round"/>
+                            <path d="M85 358 L98 359 L93 347" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+
+                            <!-- Tree Trunk -->
+                            <path d="M110 472 Q118 442 114 415 L138 415 Q134 442 146 472 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+                            <!-- Tree Canopy -->
+                            <g fill="#22c55e" stroke="#15803d" stroke-width="2.5">
+                                <circle cx="88" cy="390" r="34"/>
+                                <circle cx="164" cy="390" r="34"/>
+                                <circle cx="126" cy="356" r="42"/>
+                                <circle cx="126" cy="404" r="36"/>
+                            </g>
+                            <circle cx="116" cy="352" r="18" fill="#4ade80" opacity="0.65"/>
+                            <circle cx="152" cy="378" r="15" fill="#4ade80" opacity="0.65"/>
+
+                            <!-- Badge "Quang hợp" -->
+                            <rect x="78" y="388" width="96" height="26" rx="13" fill="#15803d" stroke="#ffffff" stroke-width="2"/>
+                            <text x="126" y="406" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff">Quang hợp</text>
+
+                            <!-- Cloud "Cây xanh tạo ra oxygen" -->
+                            <g filter="url(#softShadow)">
+                                <path d="M46 544 C18 544 16 502 46 496 C58 468 118 462 152 478 C192 466 238 484 236 512 C258 522 250 554 220 554 C202 568 150 568 128 558 C98 566 62 560 46 544 Z"
+                                    fill="#ffffff"/>
+                                <!-- Little Sprout Icon -->
+                                <path d="M54 536 V514" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+                                <path d="M54 522 C40 520 34 508 42 504 C50 504 54 512 54 522 Z" fill="#4ade80" stroke="#15803d" stroke-width="2"/>
+                                <path d="M54 520 C68 518 74 506 66 502 C58 502 54 510 54 520 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+
+                                <text x="152" y="514" text-anchor="middle" font-size="22" font-weight="900" fill="#15803d">Cây xanh</text>
+                                <text x="152" y="540" text-anchor="middle" font-size="21" font-weight="900" fill="#15803d">tạo ra oxygen</text>
+                            </g>
+                        </g>
+
+                        <!-- =============================================== -->
+                        <!-- TOP RIGHT: CLOUD "Có nhiều trong không khí"     -->
+                        <!-- =============================================== -->
+                        <g filter="url(#softShadow)">
+                            <path d="M582 232 C552 232 550 186 582 180 C596 146 662 142 695 158 C735 148 776 168 772 198 C796 208 788 242 758 242 C740 256 688 256 664 246 C634 256 598 248 582 232 Z"
+                                fill="#ffffff"/>
+                            <text x="646" y="182" text-anchor="middle" font-size="21" font-weight="900" fill="#1e3a8a">Có nhiều</text>
+                            <text x="646" y="206" text-anchor="middle" font-size="21" font-weight="900" fill="#1e3a8a">trong</text>
+                            <text x="646" y="230" text-anchor="middle" font-size="21" font-weight="900" fill="#1e3a8a">không khí</text>
+                            <!-- Wind Swirl Icon -->
+                            <g stroke="#0284c7" stroke-width="3.5" fill="none" stroke-linecap="round">
+                                <path d="M708 192 H748 A7 7 0 1 0 742 180"/>
+                                <path d="M702 204 H760 A8 8 0 1 1 752 216"/>
+                                <path d="M712 216 H738 A6 6 0 1 1 732 226"/>
+                            </g>
+                        </g>
+
+                        <!-- =============================================== -->
+                        <!-- BOTTOM RIGHT: CUTE DEER, RABBIT & BLUE BIRD     -->
+                        <!-- =============================================== -->
+                        <g filter="url(#softShadow)">
+                            <!-- Blue Bird -->
+                            <g transform="translate(690, 345)">
+                                <ellipse cx="32" cy="22" rx="22" ry="15" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/>
+                                <path d="M30 16 Q56 -12 72 -4 Q64 22 40 26 Z" fill="#60a5fa" stroke="#1e3a8a" stroke-width="2.5"/>
+                                <circle cx="18" cy="14" r="13" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/>
+                                <path d="M5 14 L-6 18 L6 21 Z" fill="#f59e0b" stroke="#92400e" stroke-width="1.8"/>
+                                <circle cx="14" cy="12" r="2.5" fill="#0f172a"/>
+                                <ellipse cx="22" cy="24" rx="10" ry="7" fill="#fef3c7"/>
+                            </g>
+
+                            <!-- Cute Deer -->
+                            <g transform="translate(572, 370)">
+                                <!-- Legs -->
+                                <rect x="64" y="102" width="11" height="58" rx="5" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+                                <rect x="84" y="106" width="11" height="54" rx="5" fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+                                <rect x="126" y="102" width="11" height="58" rx="5" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+                                <rect x="144" y="106" width="11" height="54" rx="5" fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+                                <!-- Tail -->
+                                <ellipse cx="164" cy="86" rx="10" ry="6" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+                                <!-- Body -->
+                                <ellipse cx="110" cy="96" rx="54" ry="30" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+                                <!-- White Spots -->
+                                <circle cx="102" cy="86" r="4.5" fill="#fef3c7"/>
+                                <circle cx="118" cy="82" r="4" fill="#fef3c7"/>
+                                <circle cx="132" cy="90" r="4.5" fill="#fef3c7"/>
+                                <circle cx="114" cy="98" r="3.5" fill="#fef3c7"/>
+                                <!-- Neck & Head -->
+                                <path d="M62 84 Q56 54 68 38 L88 46 Q84 74 88 92 Z" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+                                <ellipse cx="56" cy="40" rx="28" ry="20" transform="rotate(-12 56 40)" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+                                <!-- Snout -->
+                                <ellipse cx="32" cy="36" rx="6" ry="4.5" fill="#451a03"/>
+                                <!-- Happy Eye -->
+                                <path d="M52 34 Q58 27 65 34" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/>
+                                <!-- Antlers -->
+                                <path d="M68 20 Q68 -4 84 -10 M74 8 L88 6 M70 2 L62 -8" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <path d="M80 24 Q94 2 108 -2 M92 14 L106 16" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <!-- Ear -->
+                                <ellipse cx="86" cy="36" rx="12" ry="6" transform="rotate(20 86 36)" fill="#d97706" stroke="#78350f" stroke-width="2.2"/>
+                            </g>
+
+                            <!-- Cute Bunny -->
+                            <g transform="translate(528, 444)">
+                                <!-- Ears -->
+                                <ellipse cx="34" cy="18" rx="9" ry="24" transform="rotate(-14 34 18)" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+                                <ellipse cx="34" cy="18" rx="4.5" ry="15" transform="rotate(-14 34 18)" fill="#fda4af"/>
+                                <ellipse cx="50" cy="16" rx="9" ry="24" transform="rotate(10 50 16)" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+                                <ellipse cx="50" cy="16" rx="4.5" ry="15" transform="rotate(10 50 16)" fill="#fda4af"/>
+                                <!-- Body -->
+                                <ellipse cx="44" cy="84" rx="28" ry="24" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+                                <ellipse cx="34" cy="86" rx="14" ry="16" fill="#ffffff"/>
+                                <!-- Head -->
+                                <circle cx="38" cy="52" r="24" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+                                <!-- Eyes & Nose -->
+                                <circle cx="28" cy="48" r="3" fill="#0f172a"/>
+                                <circle cx="44" cy="48" r="3" fill="#0f172a"/>
+                                <ellipse cx="22" cy="56" rx="4.5" ry="3" fill="#fda4af"/>
+                                <ellipse cx="49" cy="56" rx="4.5" ry="3" fill="#fda4af"/>
+                                <polygon points="33,54 39,54 36,58" fill="#fb7185"/>
+                                <!-- Tail -->
+                                <circle cx="72" cy="88" r="8" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+                            </g>
+                        </g>
+
+                        <!-- =============================================== -->
+                        <!-- FLOATING SMALL O2 BUBBLES (Animated)            -->
+                        <!-- =============================================== -->
+                        <g class="float-slow">
+                            <circle cx="248" cy="164" r="22" fill="url(#bubbleGrad)" stroke="#ffffff" stroke-width="2"/>
+                            <text x="248" y="172" text-anchor="middle" font-size="20" font-weight="900" fill="#1e3a8a">O<tspan dy="4" font-size="13">2</tspan></text>
+                        </g>
+                        <g class="float-delay">
+                            <circle cx="694" cy="82" r="24" fill="url(#bubbleGrad)" stroke="#ffffff" stroke-width="2"/>
+                            <text x="694" y="90" text-anchor="middle" font-size="22" font-weight="900" fill="#1e3a8a">O<tspan dy="4" font-size="14">2</tspan></text>
+                        </g>
+                        <g class="float-slow">
+                            <circle cx="542" cy="272" r="23" fill="url(#bubbleGrad)" stroke="#ffffff" stroke-width="2"/>
+                            <text x="542" y="280" text-anchor="middle" font-size="21" font-weight="900" fill="#1e3a8a">O<tspan dy="4" font-size="13">2</tspan></text>
+                        </g>
+                        <g class="float-delay">
+                            <circle cx="226" cy="316" r="23" fill="url(#bubbleGrad)" stroke="#ffffff" stroke-width="2"/>
+                            <text x="226" y="324" text-anchor="middle" font-size="21" font-weight="900" fill="#1e3a8a">O<tspan dy="4" font-size="13">2</tspan></text>
+                        </g>
+                        <g class="float-slow">
+                            <circle cx="192" cy="348" r="19" fill="url(#bubbleGrad)" stroke="#ffffff" stroke-width="2"/>
+                            <text x="192" y="355" text-anchor="middle" font-size="17" font-weight="900" fill="#1e3a8a">O<tspan dy="3" font-size="11">2</tspan></text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Modal Footer Actions -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200">
+                <!-- Optional: Let teacher upload their own local image file if desired -->
+                <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 cursor-pointer px-3 py-2 rounded-xl hover:bg-slate-200/70 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <span>Dùng ảnh từ máy</span>
+                    <input id="upload-poster-input" type="file" accept="image/*" class="hidden">
+                </label>
+
+                <div class="flex items-center gap-2">
+                    <button id="btn-modal-replay" type="button"
+                        class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition-colors cursor-pointer">
+                        Chơi lại
+                    </button>
+                    <button id="btn-modal-done" type="button"
+                        class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer">
+                        Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- FOREST EGG QUIZ MODAL (Displayed when tapping an egg in the forest)   -->
+    <!-- ===================================================================== -->
+    <div id="egg-quiz-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-5 bg-slate-900/55 backdrop-blur-sm overflow-y-auto">
+        <div id="egg-quiz-card" class="animate-modal w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-amber-100 my-auto">
+            <!-- Quiz Modal Header -->
+            <div id="egg-modal-header" class="flex items-center justify-between px-5 py-4 bg-sky-200 text-sky-950">
+                <div class="flex items-center gap-2.5">
+                    <span id="egg-modal-emoji" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/75 text-xl shadow-xs">🥚</span>
+                    <div>
+                        <h3 id="egg-modal-title" class="font-extrabold text-base leading-tight">Quả trứng số 1</h3>
+                        <span id="egg-modal-type" class="inline-block text-xs font-bold opacity-85">Câu hỏi Đúng / Sai</span>
+                    </div>
+                </div>
+                <button id="btn-close-egg-modal" type="button"
+                    class="p-2 rounded-full bg-white/60 hover:bg-white/90 text-slate-700 transition-colors cursor-pointer"
+                    aria-label="Đóng câu hỏi">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Quiz Modal Body -->
+            <div class="p-5 sm:p-6">
+                <p id="egg-question-text" class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed mb-5"></p>
+
+                <!-- Dynamic Answer Controls Container -->
+                <div id="egg-answer-area" class="space-y-2.5"></div>
+
+                <!-- Feedback Box -->
+                <div id="egg-feedback" class="hidden mt-4 p-3.5 rounded-2xl text-sm font-medium leading-relaxed"></div>
+            </div>
+
+            <!-- Quiz Modal Footer -->
+            <div class="flex items-center justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200">
+                <button id="btn-egg-modal-close-footer" type="button"
+                    class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-colors cursor-pointer">
+                    Quay lại khu rừng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Mật Mã Nguyên Tử - Oxygen
+         * Interactive Chemistry Cipher Lock Game
+         */
+        (function () {
+            // Correct answers for Oxygen (Z = 8):
+            // [Z, Total electrons, Shell 1, Shell 2, Outer shell]
+            const CORRECT_ANSWERS = ['8', '8', '2', '6', '6'];
+
+            // Game State
+            let isUnlocked = false;
+            let soundEnabled = true;
+            let dialAngle = 0;
+
+            // DOM References
+            const form = document.getElementById('cipher-form');
+            const inputs = Array.from(document.querySelectorAll('.cipher-input'));
+            const codeBoxes = CORRECT_ANSWERS.map((_, i) => document.getElementById(`code-box-${i}`));
+            const vaultWrapper = document.getElementById('vault-wrapper');
+            const vaultDialTicks = document.getElementById('vault-dial-ticks');
+            const padlockShackle = document.getElementById('padlock-shackle');
+            const padlockBody = document.getElementById('padlock-body');
+            const statusBanner = document.getElementById('status-banner');
+            const posterModal = document.getElementById('poster-modal');
+            const reopenPosterWrap = document.getElementById('reopen-poster-wrap');
+            const btnReopenPoster = document.getElementById('btn-reopen-poster');
+            const btnCloseModal = document.getElementById('btn-close-modal');
+            const btnModalDone = document.getElementById('btn-modal-done');
+            const btnModalReplay = document.getElementById('btn-modal-replay');
+            const btnReset = document.getElementById('btn-reset');
+            const btnHint = document.getElementById('btn-hint');
+            const btnSound = document.getElementById('btn-sound');
+            const iconSoundOn = document.getElementById('icon-sound-on');
+            const iconSoundOff = document.getElementById('icon-sound-off');
+            const uploadPosterInput = document.getElementById('upload-poster-input');
+            const customPosterImg = document.getElementById('custom-poster-img');
+            const svgPosterContainer = document.getElementById('svg-poster-container');
+
+            // =================================================================
+            // SOUND SYNTHESIS (Tone.js with safe fallback)
+            // =================================================================
+            let clickSynth = null;
+            let chimeSynth = null;
+
+            function initAudio() {
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    if (!clickSynth) {
+                        clickSynth = new Tone.MembraneSynth({
+                            pitchDecay: 0.01,
+                            octaves: 2,
+                            envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.04 }
+                        }).toDestination();
+                        clickSynth.volume.value = -14;
+                    }
+                    if (!chimeSynth) {
+                        chimeSynth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.02, decay: 0.25, sustain: 0.15, release: 0.6 }
+                        }).toDestination();
+                        chimeSynth.volume.value = -10;
+                    }
+                } catch (err) {
+                    // Ignore audio errors on restricted environments
+                }
+            }
+
+            function playDialClick() {
+                if (!soundEnabled) return;
+                try {
+                    initAudio();
+                    if (clickSynth) clickSynth.triggerAttackRelease('C4', '32n');
+                } catch (e) {}
+            }
+
+            function playErrorSound() {
+                if (!soundEnabled) return;
+                try {
+                    initAudio();
+                    if (chimeSynth) {
+                        const now = Tone.now();
+                        chimeSynth.triggerAttackRelease(['E3', 'Bb2'], '16n', now);
+                        chimeSynth.triggerAttackRelease(['D3', 'Ab2'], '8n', now + 0.12);
+                    }
+                } catch (e) {}
+            }
+
+            function playSuccessFanfare() {
+                if (!soundEnabled) return;
+                try {
+                    initAudio();
+                    if (chimeSynth) {
+                        const now = Tone.now();
+                        chimeSynth.triggerAttackRelease(['C5', 'E5'], '8n', now);
+                        chimeSynth.triggerAttackRelease(['E5', 'G5'], '8n', now + 0.12);
+                        chimeSynth.triggerAttackRelease(['G5', 'B5'], '8n', now + 0.24);
+                        chimeSynth.triggerAttackRelease(['C6', 'E6', 'G5'], '2n', now + 0.36);
+                    }
+                } catch (e) {}
+            }
+
+            // =================================================================
+            // UI HELPERS
+            // =================================================================
+            function showBanner(message, type = 'info') {
+                statusBanner.textContent = message;
+                statusBanner.classList.remove(
+                    'hidden',
+                    'bg-red-50', 'text-red-700', 'border', 'border-red-200',
+                    'bg-emerald-50', 'text-emerald-700', 'border-emerald-200',
+                    'bg-amber-50', 'text-amber-800', 'border-amber-200'
+                );
+
+                if (type === 'error') {
+                    statusBanner.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+                } else if (type === 'success') {
+                    statusBanner.classList.add('bg-emerald-50', 'text-emerald-700', 'border', 'border-emerald-200');
+                } else {
+                    statusBanner.classList.add('bg-amber-50', 'text-amber-800', 'border', 'border-amber-200');
+                }
+            }
+
+            function hideBanner() {
+                statusBanner.classList.add('hidden');
+            }
+
+            function rotateDial(degrees) {
+                dialAngle += degrees;
+                vaultDialTicks.style.transform = `rotate(${dialAngle}deg)`;
+            }
+
+            function setVaultUnlockedVisual(unlocked) {
+                if (unlocked) {
+                    padlockBody.setAttribute('fill', '#16a34a');
+                    padlockShackle.setAttribute('stroke', '#16a34a');
+                    // Rotate shackle open like the attached unlocked icon
+                    padlockShackle.style.transform = 'translateY(-6px) rotate(28deg)';
+                    rotateDial(120);
+                } else {
+                    padlockBody.setAttribute('fill', 'url(#vaultBronzeGrad)');
+                    padlockShackle.setAttribute('stroke', 'url(#vaultBronzeShackle)');
+                    padlockShackle.style.transform = 'translateY(0px) rotate(0deg)';
+                }
+            }
+
+            function triggerVaultError() {
+                vaultWrapper.classList.remove('animate-shake');
+                void vaultWrapper.offsetWidth;
+                vaultWrapper.classList.add('animate-shake');
+                padlockBody.setAttribute('fill', '#ef4444');
+                padlockShackle.setAttribute('stroke', '#ef4444');
+                setTimeout(() => {
+                    if (!isUnlocked) {
+                        padlockBody.setAttribute('fill', 'url(#vaultBronzeGrad)');
+                        padlockShackle.setAttribute('stroke', 'url(#vaultBronzeShackle)');
+                    }
+                }, 650);
+            }
+
+            function updateCodeBox(index, value) {
+                const box = codeBoxes[index];
+                if (!box) return;
+                const cleanVal = value.trim();
+                box.textContent = cleanVal || '–';
+                box.classList.remove(
+                    'text-slate-400', 'text-slate-800', 'text-emerald-700', 'text-red-600',
+                    'border-amber-200', 'border-amber-400', 'border-emerald-400', 'border-red-400',
+                    'bg-amber-50/60', 'bg-white', 'bg-emerald-50', 'bg-red-50', 'animate-pop'
+                );
+
+                if (cleanVal) {
+                    box.classList.add('text-slate-800', 'border-amber-400', 'bg-white');
+                    void box.offsetWidth;
+                    box.classList.add('animate-pop');
+                } else {
+                    box.classList.add('text-slate-400', 'border-amber-200', 'bg-amber-50/60');
+                }
+            }
+
+            // =================================================================
+            // CIPHER INPUT & DECODE LOGIC
+            // =================================================================
+            inputs.forEach((input, idx) => {
+                input.addEventListener('input', (e) => {
+                    // Keep digits only
+                    const digits = e.target.value.replace(/[^0-9]/g, '');
+                    e.target.value = digits;
+                    input.classList.remove('border-red-400', 'bg-red-50', 'border-emerald-400', 'bg-emerald-50');
+                    updateCodeBox(idx, digits);
+                    hideBanner();
+
+                    if (digits.length > 0) {
+                        rotateDial(36);
+                        playDialClick();
+                        if (idx < inputs.length - 1) {
+                            inputs[idx + 1].focus();
+                        }
+                    }
+                });
+
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !input.value && idx > 0) {
+                        inputs[idx - 1].focus();
+                    }
+                });
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                initAudio();
+
+                let allFilled = true;
+                let allCorrect = true;
+                const wrongIndices = [];
+
+                inputs.forEach((input, idx) => {
+                    const val = input.value.trim();
+                    const box = codeBoxes[idx];
+                    input.classList.remove('border-red-400', 'bg-red-50', 'border-emerald-400', 'bg-emerald-50');
+                    box.classList.remove('border-red-400', 'bg-red-50', 'text-red-600', 'border-emerald-400', 'bg-emerald-50', 'text-emerald-700');
+
+                    if (!val) {
+                        allFilled = false;
+                        allCorrect = false;
+                        wrongIndices.push(idx);
+                        input.classList.add('border-red-400', 'bg-red-50');
+                        box.classList.add('border-red-400', 'bg-red-50', 'text-red-600');
+                    } else if (val !== CORRECT_ANSWERS[idx]) {
+                        allCorrect = false;
+                        wrongIndices.push(idx);
+                        input.classList.add('border-red-400', 'bg-red-50');
+                        box.classList.add('border-red-400', 'bg-red-50', 'text-red-600');
+                    } else {
+                        input.classList.add('border-emerald-400', 'bg-emerald-50');
+                        box.classList.add('border-emerald-400', 'bg-emerald-50', 'text-emerald-700');
+                    }
+                });
+
+                if (!allFilled) {
+                    playErrorSound();
+                    triggerVaultError();
+                    showBanner('Bạn hãy điền đầy đủ cả 5 ô mật mã trước khi giải mã nhé!', 'error');
+                    if (wrongIndices.length > 0) inputs[wrongIndices[0]].focus();
+                    return;
+                }
+
+                if (!allCorrect) {
+                    playErrorSound();
+                    triggerVaultError();
+                    showBanner('Mật mã chưa chính xác! Hãy kiểm tra lại các ô viền đỏ nhé.', 'error');
+                    if (wrongIndices.length > 0) inputs[wrongIndices[0]].focus();
+                    return;
+                }
+
+                // Success!
+                isUnlocked = true;
+                setVaultUnlockedVisual(true);
+                playSuccessFanfare();
+                showBanner('🎉 Chính xác! Két sắt Oxygen đã được mở khóa!', 'success');
+                reopenPosterWrap.classList.remove('hidden');
+                launchConfetti();
+
+                setTimeout(() => {
+                    openPosterModal();
+                }, 550);
+            });
+
+            // =================================================================
+            // POSTER MODAL & UTILITY BUTTONS
+            // =================================================================
+            function openPosterModal() {
+                posterModal.classList.remove('hidden');
+                posterModal.classList.add('flex');
+            }
+
+            function closePosterModal() {
+                posterModal.classList.add('hidden');
+                posterModal.classList.remove('flex');
+            }
+
+            function resetCipherGame() {
+                isUnlocked = false;
+                dialAngle = 0;
+                vaultDialTicks.style.transform = 'rotate(0deg)';
+                setVaultUnlockedVisual(false);
+                hideBanner();
+                reopenPosterWrap.classList.add('hidden');
+                closePosterModal();
+
+                inputs.forEach((input, idx) => {
+                    input.value = '';
+                    input.classList.remove('border-red-400', 'bg-red-50', 'border-emerald-400', 'bg-emerald-50');
+                    updateCodeBox(idx, '');
+                });
+                inputs[0].focus();
+            }
+
+            btnReopenPoster.addEventListener('click', openPosterModal);
+            btnCloseModal.addEventListener('click', closePosterModal);
+            btnModalDone.addEventListener('click', closePosterModal);
+            btnModalReplay.addEventListener('click', resetCipherGame);
+            btnReset.addEventListener('click', resetCipherGame);
+
+            posterModal.addEventListener('click', (e) => {
+                if (e.target === posterModal) closePosterModal();
+            });
+
+            btnHint.addEventListener('click', () => {
+                showBanner('💡 Gợi ý: Nguyên tử trung hòa điện nên Z = số p = số e = 8. Lớp 1 tối đa 2e, số e còn lại nằm ở lớp 2 (lớp ngoài cùng).', 'info');
+            });
+
+            btnSound.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                iconSoundOn.classList.toggle('hidden', !soundEnabled);
+                iconSoundOff.classList.toggle('hidden', soundEnabled);
+            });
+
+            uploadPosterInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+                customPosterImg.src = url;
+                customPosterImg.classList.remove('hidden');
+                svgPosterContainer.classList.add('hidden');
+            });
+
+            // =================================================================
+            // CONFETTI ANIMATION
+            // =================================================================
+            const confettiCanvas = document.getElementById('confetti-canvas');
+            const confettiCtx = confettiCanvas.getContext('2d');
+            let confettiParticles = [];
+            let confettiFrameId = null;
+
+            function resizeConfettiCanvas() {
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeConfettiCanvas);
+            resizeConfettiCanvas();
+
+            function launchConfetti() {
+                const colors = ['#facc15', '#34d399', '#38bdf8', '#fb7185', '#c084fc', '#fb923c'];
+                confettiParticles = Array.from({ length: 90 }, () => ({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20 - Math.random() * 120,
+                    w: 7 + Math.random() * 6,
+                    h: 5 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: 2.5 + Math.random() * 4.5,
+                    angle: Math.random() * 360,
+                    spin: (Math.random() - 0.5) * 10
+                }));
+
+                if (confettiFrameId) cancelAnimationFrame(confettiFrameId);
+                animateConfetti();
+            }
+
+            function animateConfetti() {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiParticles.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+                    confettiCtx.save();
+                    confettiCtx.translate(p.x, p.y);
+                    confettiCtx.rotate((p.angle * Math.PI) / 180);
+                    confettiCtx.fillStyle = p.color;
+                    confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    confettiCtx.restore();
+                });
+
+                confettiParticles = confettiParticles.filter((p) => p.y < confettiCanvas.height + 30);
+                if (confettiParticles.length > 0) {
+                    confettiFrameId = requestAnimationFrame(animateConfetti);
+                } else {
+                    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    confettiFrameId = null;
+                }
+            }
+
+            // =================================================================
+            // TAB SWITCHING (Vận dụng <-> Luyện tập)
+            // =================================================================
+            const tabBtnCipher = document.getElementById('tab-btn-cipher');
+            const tabBtnForest = document.getElementById('tab-btn-forest');
+            const tabPanelCipher = document.getElementById('tab-panel-cipher');
+            const tabPanelForest = document.getElementById('tab-panel-forest');
+
+            function switchTab(tabName) {
+                const isCipher = tabName === 'cipher';
+                tabPanelCipher.classList.toggle('hidden', !isCipher);
+                tabPanelForest.classList.toggle('hidden', isCipher);
+
+                tabBtnCipher.setAttribute('aria-selected', String(isCipher));
+                tabBtnForest.setAttribute('aria-selected', String(!isCipher));
+
+                if (isCipher) {
+                    tabBtnCipher.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all cursor-pointer bg-sky-100 text-sky-900 shadow-sm';
+                    tabBtnForest.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all cursor-pointer text-slate-600 hover:text-amber-900 hover:bg-amber-50/70';
+                } else {
+                    tabBtnForest.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all cursor-pointer bg-amber-100 text-amber-950 shadow-sm';
+                    tabBtnCipher.className = 'flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all cursor-pointer text-slate-600 hover:text-sky-900 hover:bg-sky-50/70';
+                }
+            }
+
+            tabBtnCipher.addEventListener('click', () => switchTab('cipher'));
+            tabBtnForest.addEventListener('click', () => switchTab('forest'));
+
+            // =================================================================
+            // TAB 2: LUYỆN TẬP - KHU RỪNG 6 QUẢ TRỨNG KHÓA VÀNG ĐỒNG
+            // =================================================================
+            const FOREST_EGGS = [
+                {
+                    id: 1,
+                    x: 165,
+                    y: 445,
+                    type: 'tf',
+                    typeLabel: 'Câu hỏi Đúng / Sai',
+                    shellColor: '#bae6fd',
+                    spotColor: '#38bdf8',
+                    headerClass: 'bg-sky-200 text-sky-950',
+                    petEmoji: '🐣',
+                    question: 'Nguyên tử Oxygen trung hòa về điện nên có số hạt proton bằng số hạt electron (đều bằng 8). Nhận định này Đúng hay Sai?',
+                    answer: true,
+                    explanation: 'Chính xác! Vì nguyên tử trung hòa về điện nên số proton mang điện dương luôn bằng số electron mang điện âm (p = e = 8).'
+                },
+                {
+                    id: 2,
+                    x: 340,
+                    y: 392,
+                    type: 'tf',
+                    typeLabel: 'Câu hỏi Đúng / Sai',
+                    shellColor: '#bae6fd',
+                    spotColor: '#38bdf8',
+                    headerClass: 'bg-sky-200 text-sky-950',
+                    petEmoji: '🦊',
+                    question: 'Hạt nhân của nguyên tử được cấu tạo từ hai loại hạt là proton và electron. Nhận định này Đúng hay Sai?',
+                    answer: false,
+                    explanation: 'Đúng rồi (Nhận định là Sai)! Hạt nhân nguyên tử gồm proton và neutron; còn các electron chuyển động xung quanh hạt nhân ở lớp vỏ nguyên tử.'
+                },
+                {
+                    id: 3,
+                    x: 270,
+                    y: 500,
+                    type: 'number',
+                    typeLabel: 'Trả lời ngắn (1 con số)',
+                    shellColor: '#fde68a',
+                    spotColor: '#f59e0b',
+                    headerClass: 'bg-amber-200 text-amber-950',
+                    petEmoji: '🐥',
+                    question: 'Nguyên tử Oxygen có 8 electron. Hỏi các electron này được sắp xếp vào tổng cộng bao nhiêu lớp electron?',
+                    answer: '2',
+                    placeholder: 'Nhập 1 con số...',
+                    explanation: 'Tuyệt vời! Nguyên tử Oxygen có 2 lớp electron: lớp thứ nhất có 2 electron và lớp thứ hai có 6 electron.'
+                },
+                {
+                    id: 4,
+                    x: 655,
+                    y: 412,
+                    type: 'number',
+                    typeLabel: 'Trả lời ngắn (1 con số)',
+                    shellColor: '#fde68a',
+                    spotColor: '#f59e0b',
+                    headerClass: 'bg-amber-200 text-amber-950',
+                    petEmoji: '🐰',
+                    question: 'Nguyên tử Oxygen có 8 hạt proton trong hạt nhân. Hỏi số đơn vị điện tích hạt nhân (Z) của nguyên tử Oxygen là bao nhiêu?',
+                    answer: '8',
+                    placeholder: 'Nhập 1 con số...',
+                    explanation: 'Chính xác! Số đơn vị điện tích hạt nhân (Z) luôn bằng số hạt proton có trong hạt nhân nguyên tử (Z = số p = 8).'
+                },
+                {
+                    id: 5,
+                    x: 755,
+                    y: 492,
+                    type: 'mcq',
+                    typeLabel: 'Trắc nghiệm nhiều lựa chọn',
+                    shellColor: '#e9d5ff',
+                    spotColor: '#a855f7',
+                    headerClass: 'bg-purple-200 text-purple-950',
+                    petEmoji: '🦉',
+                    question: 'Nguyên tử được cấu tạo từ hai phần chính nào sau đây?',
+                    options: [
+                        { key: 'A', text: 'Hạt nhân (mang điện dương) và vỏ nguyên tử (chứa electron mang điện âm)' },
+                        { key: 'B', text: 'Chỉ gồm các hạt proton và neutron nằm tự do' },
+                        { key: 'C', text: 'Chỉ gồm lớp vỏ electron mang điện dương' },
+                        { key: 'D', text: 'Hạt nhân mang điện âm và vỏ nguyên tử mang điện dương' }
+                    ],
+                    answer: 'A',
+                    explanation: 'Chính xác! Mọi nguyên tử đều gồm hạt nhân ở tâm (mang điện dương) và lớp vỏ gồm các electron mang điện âm chuyển động xung quanh.'
+                },
+                {
+                    id: 6,
+                    x: 848,
+                    y: 382,
+                    type: 'mcq',
+                    typeLabel: 'Trắc nghiệm nhiều lựa chọn',
+                    shellColor: '#e9d5ff',
+                    spotColor: '#a855f7',
+                    headerClass: 'bg-purple-200 text-purple-950',
+                    petEmoji: '🦋',
+                    question: 'Sự phân bố 8 electron trên các lớp vỏ của nguyên tử Oxygen là phương án nào?',
+                    options: [
+                        { key: 'A', text: 'Lớp thứ nhất có 4 electron, lớp thứ hai có 4 electron' },
+                        { key: 'B', text: 'Lớp thứ nhất có 2 electron, lớp thứ hai có 6 electron' },
+                        { key: 'C', text: 'Lớp thứ nhất có 6 electron, lớp thứ hai có 2 electron' },
+                        { key: 'D', text: 'Lớp thứ nhất có 8 electron' }
+                    ],
+                    answer: 'B',
+                    explanation: 'Quá chuẩn! Lớp thứ nhất chứa tối đa 2 electron, 6 electron còn lại được xếp vào lớp thứ hai (lớp ngoài cùng).'
+                }
+            ];
+
+            const solvedEggs = new Set();
+            let activeEgg = null;
+
+            const forestEggsLayer = document.getElementById('forest-eggs-layer');
+            const forestTabBadge = document.getElementById('forest-tab-badge');
+            const forestProgressPill = document.getElementById('forest-progress-pill');
+            const forestCompleteBanner = document.getElementById('forest-complete-banner');
+            const btnForestReset = document.getElementById('btn-forest-reset');
+            const btnForestReplayBanner = document.getElementById('btn-forest-replay-banner');
+
+            const eggQuizModal = document.getElementById('egg-quiz-modal');
+            const eggModalHeader = document.getElementById('egg-modal-header');
+            const eggModalEmoji = document.getElementById('egg-modal-emoji');
+            const eggModalTitle = document.getElementById('egg-modal-title');
+            const eggModalType = document.getElementById('egg-modal-type');
+            const eggQuestionText = document.getElementById('egg-question-text');
+            const eggAnswerArea = document.getElementById('egg-answer-area');
+            const eggFeedback = document.getElementById('egg-feedback');
+            const btnCloseEggModal = document.getElementById('btn-close-egg-modal');
+            const btnEggModalCloseFooter = document.getElementById('btn-egg-modal-close-footer');
+
+            function updateForestProgress() {
+                const count = solvedEggs.size;
+                forestTabBadge.textContent = `${count}/${FOREST_EGGS.length}`;
+                forestProgressPill.textContent = `Đã mở khóa: ${count}/${FOREST_EGGS.length}`;
+                forestCompleteBanner.classList.toggle('hidden', count < FOREST_EGGS.length);
+            }
+
+            function renderForestEggs() {
+                forestEggsLayer.innerHTML = '';
+                const svgNS = 'http://www.w3.org/2000/svg';
+
+                FOREST_EGGS.forEach((egg) => {
+                    const isSolved = solvedEggs.has(egg.id);
+                    const g = document.createElementNS(svgNS, 'g');
+                    g.setAttribute('transform', `translate(${egg.x}, ${egg.y})`);
+                    g.setAttribute('class', `forest-egg ${isSolved ? 'egg-hatched' : ''}`);
+                    g.setAttribute('role', 'button');
+                    g.setAttribute('tabindex', '0');
+                    g.setAttribute('aria-label', `Quả trứng số ${egg.id} - ${egg.typeLabel}`);
+
+                    if (!isSolved) {
+                        // Ground shadow + Pastel Egg + Bronze-Gold Padlock
+                        g.innerHTML = `
+                            <ellipse cx="0" cy="40" rx="36" ry="11" fill="#15803d" opacity="0.22"/>
+                            <g filter="url(#eggShadow)">
+                                <path d="M0 -42 C24 -42 36 -10 34 16 C32 34 18 42 0 42 C-18 42 -32 34 -34 16 C-36 -10 -24 -42 0 -42 Z"
+                                    fill="${egg.shellColor}" stroke="#ffffff" stroke-width="3.5"/>
+                                <circle cx="-14" cy="-14" r="6" fill="${egg.spotColor}" opacity="0.45"/>
+                                <circle cx="15" cy="-6" r="8" fill="${egg.spotColor}" opacity="0.38"/>
+                                <circle cx="-12" cy="18" r="5" fill="${egg.spotColor}" opacity="0.35"/>
+                                <ellipse cx="-11" cy="-22" rx="5" ry="10" transform="rotate(-20 -11 -22)" fill="#ffffff" opacity="0.7"/>
+
+                                <!-- Bronze-Gold Padlock on Egg -->
+                                <g transform="translate(0, 2)">
+                                    <path d="M-8 -4 V-12 A8 8 0 0 1 8 -12 V-4" fill="none" stroke="url(#bronzeShackleGrad)" stroke-width="4" stroke-linecap="round"/>
+                                    <rect x="-13" y="-4" width="26" height="21" rx="5" fill="url(#bronzeGoldGrad)" stroke="#784c10" stroke-width="1.8"/>
+                                    <circle cx="0" cy="4" r="2.6" fill="#fffbeb"/>
+                                    <path d="M-1.3 5.5 L1.3 5.5 L2 11.5 L-2 11.5 Z" fill="#fffbeb"/>
+                                </g>
+
+                                <!-- Number Pill -->
+                                <circle cx="24" cy="-26" r="13" fill="#ffffff" stroke="#c99438" stroke-width="2.5"/>
+                                <text x="24" y="-21" text-anchor="middle" font-size="14" font-weight="900" fill="#784c10">${egg.id}</text>
+                            </g>
+                        `;
+                    } else {
+                        // Hatched Egg Shell + Cute Forest Friend + Checkmark
+                        g.innerHTML = `
+                            <ellipse cx="0" cy="40" rx="36" ry="11" fill="#15803d" opacity="0.22"/>
+                            <g filter="url(#eggShadow)">
+                                <text x="0" y="2" text-anchor="middle" font-size="42">${egg.petEmoji}</text>
+                                <path d="M-32 14 L-20 4 L-10 15 L0 5 L10 15 L20 4 L32 14 C30 34 18 42 0 42 C-18 42 -30 34 -32 14 Z"
+                                    fill="${egg.shellColor}" stroke="#ffffff" stroke-width="3"/>
+                                <circle cx="24" cy="-26" r="13" fill="#22c55e" stroke="#ffffff" stroke-width="2.5"/>
+                                <text x="24" y="-21" text-anchor="middle" font-size="14" font-weight="900" fill="#ffffff">✓</text>
+                            </g>
+                        `;
+                    }
+
+                    g.addEventListener('click', () => openEggQuiz(egg));
+                    g.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openEggQuiz(egg);
+                        }
+                    });
+                    forestEggsLayer.appendChild(g);
+                });
+
+                updateForestProgress();
+            }
+
+            function openEggQuiz(egg) {
+                activeEgg = egg;
+                const alreadySolved = solvedEggs.has(egg.id);
+
+                eggModalHeader.className = `flex items-center justify-between px-5 py-4 ${egg.headerClass}`;
+                eggModalEmoji.textContent = alreadySolved ? egg.petEmoji : '🔒';
+                eggModalTitle.textContent = `Quả trứng số ${egg.id}`;
+                eggModalType.textContent = egg.typeLabel;
+                eggQuestionText.textContent = egg.question;
+                eggAnswerArea.innerHTML = '';
+
+                if (alreadySolved) {
+                    showEggFeedback(true, egg.explanation);
+                } else {
+                    eggFeedback.classList.add('hidden');
+                }
+
+                if (egg.type === 'tf') {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'grid grid-cols-2 gap-3';
+                    [
+                        { label: 'Đúng', value: true, style: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900' },
+                        { label: 'Sai', value: false, style: 'bg-rose-50 hover:bg-rose-100 border-rose-300 text-rose-900' }
+                    ].forEach((choice) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = `py-3.5 px-4 rounded-2xl border-2 font-extrabold text-base transition-all cursor-pointer ${choice.style}`;
+                        btn.textContent = choice.label;
+                        btn.addEventListener('click', () => handleEggAnswer(egg, choice.value === egg.answer));
+                        wrap.appendChild(btn);
+                    });
+                    eggAnswerArea.appendChild(wrap);
+                } else if (egg.type === 'number') {
+                    const formEl = document.createElement('form');
+                    formEl.className = 'flex items-center gap-3';
+                    formEl.innerHTML = `
+                        <input id="egg-number-input" type="text" inputmode="numeric" placeholder="${egg.placeholder || 'Nhập số...'}"
+                            class="flex-1 py-3 px-4 rounded-2xl border-2 border-amber-300 bg-amber-50/50 text-xl font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <button type="submit"
+                            class="py-3 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-base shadow-sm cursor-pointer transition-colors">
+                            Kiểm tra
+                        </button>
+                    `;
+                    formEl.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const inputVal = document.getElementById('egg-number-input').value.trim();
+                        if (!inputVal) return;
+                        handleEggAnswer(egg, inputVal === egg.answer);
+                    });
+                    eggAnswerArea.appendChild(formEl);
+                    setTimeout(() => {
+                        const numInput = document.getElementById('egg-number-input');
+                        if (numInput) numInput.focus();
+                    }, 80);
+                } else if (egg.type === 'mcq') {
+                    egg.options.forEach((opt) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'w-full text-left py-3 px-4 rounded-2xl border-2 border-purple-200 bg-purple-50/50 hover:bg-purple-100/80 text-slate-800 font-semibold text-sm sm:text-base transition-all cursor-pointer flex items-start gap-2.5';
+                        btn.innerHTML = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-purple-200 text-purple-900 font-extrabold text-xs shrink-0 mt-0.5">${opt.key}</span><span>${opt.text}</span>`;
+                        btn.addEventListener('click', () => handleEggAnswer(egg, opt.key === egg.answer));
+                        eggAnswerArea.appendChild(btn);
+                    });
+                }
+
+                eggQuizModal.classList.remove('hidden');
+                eggQuizModal.classList.add('flex');
+            }
+
+            function showEggFeedback(isCorrect, message) {
+                eggFeedback.classList.remove(
+                    'hidden',
+                    'bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200',
+                    'bg-rose-50', 'text-rose-800', 'border-rose-200'
+                );
+                if (isCorrect) {
+                    eggFeedback.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+                    eggFeedback.textContent = `🎉 ${message}`;
+                } else {
+                    eggFeedback.classList.add('bg-rose-50', 'text-rose-800', 'border', 'border-rose-200');
+                    eggFeedback.textContent = `❌ ${message}`;
+                }
+            }
+
+            function handleEggAnswer(egg, isCorrect) {
+                initAudio();
+                if (isCorrect) {
+                    const isNewlySolved = !solvedEggs.has(egg.id);
+                    solvedEggs.add(egg.id);
+                    eggModalEmoji.textContent = egg.petEmoji;
+                    playSuccessFanfare();
+                    showEggFeedback(true, egg.explanation);
+                    renderForestEggs();
+
+                    if (isNewlySolved && solvedEggs.size === FOREST_EGGS.length) {
+                        launchConfetti();
+                    }
+                } else {
+                    playErrorSound();
+                    showEggFeedback(false, 'Chưa chính xác rồi! Bạn hãy suy nghĩ kỹ và thử lại nhé.');
+                }
+            }
+
+            function closeEggQuizModal() {
+                eggQuizModal.classList.add('hidden');
+                eggQuizModal.classList.remove('flex');
+                activeEgg = null;
+            }
+
+            function resetForestGame() {
+                solvedEggs.clear();
+                closeEggQuizModal();
+                renderForestEggs();
+            }
+
+            btnCloseEggModal.addEventListener('click', closeEggQuizModal);
+            btnEggModalCloseFooter.addEventListener('click', closeEggQuizModal);
+            eggQuizModal.addEventListener('click', (e) => {
+                if (e.target === eggQuizModal) closeEggQuizModal();
+            });
+            btnForestReset.addEventListener('click', resetForestGame);
+            btnForestReplayBanner.addEventListener('click', resetForestGame);
+
+            // Initial render on load
+            renderForestEggs();
+        })();
+    </script>
+</body>
+</html>
